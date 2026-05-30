@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>hydro AI - Smart Hydration Tracker</title>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+:root{
+    --bg:#020817;
+    --bg2:#081423;
+    --card:rgba(255,255,255,0.06);
+    --border:rgba(255,255,255,0.08);
+    --cyan:#00f0ff;
+    --blue:#008cff;
+    --green:#00ffae;
+    --danger:#ff5470;
+    --white:#ffffff;
+    --muted:#9bb3d1;
+    --shadow:0 0 30px rgba(0,240,255,.2);
+    --radius:26px;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Poppins',sans-serif;
+    background:linear-gradient(135deg,var(--bg),#01050c);
+    color:var(--white);
+    overflow-x:hidden;
+    min-height:100vh;
+}
+
+/* LOADER */
+
+#loader{
+    position:fixed;
+    inset:0;
+    background:#010812;
+    z-index:999999;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:25px;
+}
+
+.loader-ring{
+    width:130px;
+    height:130px;
+    border-radius:50%;
+    border:10px solid rgba(255,255,255,.08);
+    border-top:10px solid var(--cyan);
+    animation:spin 1s linear infinite;
+    box-shadow:0 0 40px rgba(0,255,255,.5);
+}
+
+@keyframes spin{
+    100%{
+        transform:rotate(360deg);
+    }
+}
+
+#loader h1{
+    font-size:3rem;
+    background:linear-gradient(to right,var(--cyan),#fff);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+/* BUBBLES */
+
+.bubbles{
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    z-index:-1;
+}
+
+.bubble{
+    position:absolute;
+    bottom:-120px;
+    border-radius:50%;
+    background:rgba(0,255,255,.08);
+    animation:float linear infinite;
+    filter:blur(1px);
+}
+
+@keyframes float{
+    to{
+        transform:translateY(-120vh);
+    }
+}
+
+/* GLASS */
+
+.glass{
+    background:var(--card);
+    border:1px solid var(--border);
+    backdrop-filter:blur(16px);
+    box-shadow:var(--shadow);
+}
+
+/* PROFILE SCREEN */
+
+#profileScreen{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:25px;
+}
+
+.profile-card{
+    width:100%;
+    max-width:1100px;
+    border-radius:35px;
+    padding:40px;
+}
+
+.profile-card h1{
+    font-size:3rem;
+    margin-bottom:10px;
+}
+
+.profile-card p{
+    color:var(--muted);
+}
+
+.profile-grid{
+    margin-top:30px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.input-group{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.input-group label{
+    color:var(--muted);
+    font-size:.9rem;
+}
+
+.input-group input,
+.input-group select{
+    background:rgba(255,255,255,.05);
+    border:none;
+    outline:none;
+    padding:16px;
+    border-radius:18px;
+    color:white;
+    font-size:1rem;
+}
+
+.btn{
+    border:none;
+    padding:16px 24px;
+    border-radius:18px;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    color:white;
+    cursor:pointer;
+    font-weight:600;
+    transition:.4s;
+    box-shadow:0 0 20px rgba(0,255,255,.4);
+}
+
+.btn:hover{
+    transform:translateY(-3px) scale(1.02);
+    box-shadow:0 0 30px rgba(0,255,255,.6);
+}
+
+/* APP */
+
+#app{
+    display:none;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100px;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:25px;
+    padding:20px 10px;
+    z-index:100;
+}
+
+.logo{
+    width:70px;
+    height:70px;
+    border-radius:22px;
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:1.8rem;
+    box-shadow:0 0 25px rgba(0,255,255,.5);
+}
+
+.nav-btn{
+    width:65px;
+    height:65px;
+    border:none;
+    border-radius:20px;
+    background:rgba(255,255,255,.05);
+    color:white;
+    font-size:1.2rem;
+    cursor:pointer;
+    transition:.4s;
+}
+
+.nav-btn.active,
+.nav-btn:hover{
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    transform:translateY(-3px);
+    box-shadow:0 0 20px rgba(0,255,255,.5);
+}
+
+/* MAIN */
+
+.main{
+    margin-left:100px;
+    padding:25px;
+}
+
+.screen{
+    display:none;
+    animation:fade .5s ease;
+}
+
+.screen.active{
+    display:block;
+}
+
+@keyframes fade{
+    from{
+        opacity:0;
+        transform:translateY(15px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+/* TOP */
+
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:30px;
+}
+
+.topbar h1{
+    font-size:2.2rem;
+    background:linear-gradient(to right,var(--cyan),#fff);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+.quote{
+    color:var(--muted);
+}
+
+/* GRID */
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:25px;
+}
+
+.card{
+    border-radius:30px;
+    padding:25px;
+    position:relative;
+    overflow:hidden;
+}
+
+/* PROGRESS */
+
+.progress-wrap{
+    display:flex;
+    justify-content:center;
+    margin-top:20px;
+}
+
+.progress-ring{
+    width:240px;
+    height:240px;
+    position:relative;
+}
+
+.progress-ring svg{
+    transform:rotate(-90deg);
+}
+
+.progress-text{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+}
+
+.progress-text h2{
+    font-size:2.7rem;
+}
+
+.progress-text p{
+    color:var(--muted);
+}
+
+/* STATS */
+
+.stats{
+    margin-top:20px;
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+}
+
+.stat{
+    padding:20px;
+    border-radius:22px;
+    background:rgba(255,255,255,.04);
+}
+
+.stat i{
+    color:var(--cyan);
+    font-size:1.2rem;
+}
+
+.stat h3{
+    margin-top:10px;
+    font-size:1.5rem;
+}
+
+/* WATER BUTTONS */
+
+.water-buttons{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+    margin-top:20px;
+}
+
+.water-btn{
+    border:none;
+    padding:18px;
+    border-radius:22px;
+    background:rgba(255,255,255,.05);
+    color:white;
+    cursor:pointer;
+    font-size:1rem;
+    transition:.4s;
+}
+
+.water-btn:hover{
+    background:linear-gradient(135deg,var(--cyan),var(--blue));
+    transform:scale(1.05);
+}
+
+/* WATER FILL */
+
+.water-box{
+    margin-top:25px;
+    height:200px;
+    background:rgba(255,255,255,.04);
+    border-radius:25px;
+    overflow:hidden;
+    position:relative;
+}
+
+.water-fill{
+    position:absolute;
+    bottom:0;
+    width:100%;
+    height:20%;
+    background:linear-gradient(to top,var(--cyan),var(--blue));
+    transition:1s ease;
+    animation:wave 4s linear infinite;
+}
+
+@keyframes wave{
+    0%{
+        clip-path:polygon(0 60%,10% 55%,20% 60%,30% 65%,40% 60%,50% 55%,60% 60%,70% 65%,80% 60%,90% 55%,100% 60%,100% 100%,0 100%);
+    }
+    50%{
+        clip-path:polygon(0 55%,10% 60%,20% 65%,30% 60%,40% 55%,50% 60%,60% 65%,70% 60%,80% 55%,90% 60%,100% 65%,100% 100%,0 100%);
+    }
+    100%{
+        clip-path:polygon(0 60%,10% 55%,20% 60%,30% 65%,40% 60%,50% 55%,60% 60%,70% 65%,80% 60%,90% 55%,100% 60%,100% 100%,0 100%);
+    }
+}
+
+/* PLAN */
+
+.plan-list{
+    margin-top:20px;
+    display:flex;
+    flex-direction:column;
+    gap:15px;
+}
+
+.plan-item{
+    background:rgba(255,255,255,.04);
+    padding:18px;
+    border-radius:20px;
+    border-left:4px solid var(--cyan);
+}
+
+/* CHAT */
+
+.chat-box{
+    height:450px;
+    overflow-y:auto;
+    margin-top:20px;
+    padding-right:10px;
+}
+
+.message{
+    margin:15px 0;
+    padding:16px;
+    border-radius:20px;
+    max-width:85%;
+    line-height:1.6;
+}
+
+.user{
+    margin-left:auto;
+    background:rgba(255,255,255,.08);
+}
+
+.ai{
+    background:rgba(0,255,255,.1);
+}
+
+.chat-input{
+    margin-top:20px;
+    display:flex;
+    gap:12px;
+}
+
+.chat-input input{
+    flex:1;
+    padding:18px;
+    border:none;
+    outline:none;
+    border-radius:20px;
+    background:rgba(255,255,255,.05);
+    color:white;
+}
+
+/* HISTORY */
+
+.history-item{
+    margin:12px 0;
+    padding:15px;
+    border-radius:18px;
+    background:rgba(255,255,255,.04);
+    display:flex;
+    justify-content:space-between;
+}
+
+/* BADGES */
+
+.badges{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:15px;
+    margin-top:20px;
+}
+
+.badge{
+    text-align:center;
+    padding:20px;
+    border-radius:22px;
+    background:rgba(255,255,255,.04);
+}
+
+.badge i{
+    font-size:2rem;
+    color:var(--cyan);
+    margin-bottom:15px;
+}
+
+/* MOBILE */
+
+@media(max-width:768px){
+
+    .sidebar{
+        width:100%;
+        height:85px;
+        bottom:0;
+        top:auto;
+        flex-direction:row;
+        justify-content:center;
+        background:rgba(255,255,255,.05);
+    }
+
+    .main{
+        margin-left:0;
+        margin-bottom:95px;
+        padding:15px;
+    }
+
+    .topbar{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:10px;
+    }
+
+    .water-buttons{
+        grid-template-columns:1fr;
+    }
+
+    .progress-ring{
+        width:190px;
+        height:190px;
+    }
+
+    .profile-card{
+        padding:25px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+    <div class="loader-ring"></div>
+    <h1>hydro AI</h1>
+</div>
+
+<!-- BUBBLES -->
+<div class="bubbles" id="bubbles"></div>
+
+<!-- PROFILE SETUP -->
+
+<div id="profileScreen">
+
+    <div class="profile-card glass">
+
+        <h1>💧 hydro AI</h1>
+
+        <p>
+            AI-powered hydration planner and smart wellness assistant.
+        </p>
+
+        <div class="profile-grid">
+
+            <div class="input-group">
+                <label>Name</label>
+                <input type="text" id="name">
+            </div>
+
+            <div class="input-group">
+                <label>Age</label>
+                <input type="number" id="age">
+            </div>
+
+            <div class="input-group">
+                <label>Weight (kg)</label>
+                <input type="number" id="weight">
+            </div>
+
+            <div class="input-group">
+                <label>Height (cm)</label>
+                <input type="number" id="height">
+            </div>
+
+            <div class="input-group">
+                <label>Gender</label>
+                <select id="gender">
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Activity Level</label>
+                <select id="activity">
+                    <option>Sedentary</option>
+                    <option>Moderate</option>
+                    <option>Active</option>
+                    <option>Athlete</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Climate</label>
+                <select id="climate">
+                    <option>Cold</option>
+                    <option>Normal</option>
+                    <option>Hot</option>
+                    <option>Humid</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>Wake Time</label>
+                <input type="time" id="wake" value="07:00">
+            </div>
+
+            <div class="input-group">
+                <label>Sleep Time</label>
+                <input type="time" id="sleep" value="22:00">
+            </div>
+
+        </div>
+
+        <div style="margin-top:30px;">
+            <button class="btn" onclick="saveProfile()">
+                Launch hydro AI
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<!-- APP -->
+
+<div id="app">
+
+    <!-- SIDEBAR -->
+
+    <div class="sidebar glass">
+
+        <div class="logo">
+            <i class="fa-solid fa-droplet"></i>
+        </div>
+
+        <button class="nav-btn active" onclick="showScreen('dashboard',this)">
+            <i class="fa-solid fa-house"></i>
+        </button>
+
+        <button class="nav-btn" onclick="showScreen('planner',this)">
+            <i class="fa-solid fa-calendar-check"></i>
+        </button>
+
+        <button class="nav-btn" onclick="showScreen('analytics',this)">
+            <i class="fa-solid fa-chart-line"></i>
+        </button>
+
+        <button class="nav-btn" onclick="showScreen('coach',this)">
+            <i class="fa-solid fa-robot"></i>
+        </button>
+
+        <button class="nav-btn" onclick="showScreen('achievements',this)">
+            <i class="fa-solid fa-trophy"></i>
+        </button>
+
+    </div>
+
+    <!-- MAIN -->
+
+    <div class="main">
+
+        <!-- DASHBOARD -->
+
+        <div class="screen active" id="dashboard">
+
+            <div class="topbar">
+
+                <div>
+                    <h1>Hydration Dashboard</h1>
+                    <p class="quote" id="quote"></p>
+                </div>
+
+                <div class="glass card">
+                    <h3 id="hydrationStatus">Hydrated</h3>
+                </div>
+
+            </div>
+
+            <div class="grid">
+
+                <!-- PROGRESS -->
+
+                <div class="card glass">
+
+                    <h2>Today's Progress</h2>
+
+                    <div class="progress-wrap">
+
+                        <div class="progress-ring">
+
+                            <svg width="240" height="240">
+
+                                <circle
+                                    cx="120"
+                                    cy="120"
+                                    r="95"
+                                    stroke="rgba(255,255,255,.08)"
+                                    stroke-width="18"
+                                    fill="none"
+                                ></circle>
+
+                                <circle
+                                    id="progressCircle"
+                                    cx="120"
+                                    cy="120"
+                                    r="95"
+                                    stroke="url(#grad)"
+                                    stroke-width="18"
+                                    fill="none"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="597"
+                                    stroke-dashoffset="597"
+                                ></circle>
+
+                                <defs>
+                                    <linearGradient id="grad">
+                                        <stop offset="0%" stop-color="#00f0ff"/>
+                                        <stop offset="100%" stop-color="#008cff"/>
+                                    </linearGradient>
+                                </defs>
+
+                            </svg>
+
+                            <div class="progress-text">
+                                <h2 id="percent">0%</h2>
+                                <p id="currentText">0 / 0 ml</p>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="stats">
+
+                        <div class="stat">
+                            <i class="fa-solid fa-fire"></i>
+                            <h3 id="streak">0</h3>
+                            <p>Streak</p>
+                        </div>
+
+                        <div class="stat">
+                            <i class="fa-solid fa-heart-pulse"></i>
+                            <h3 id="score">0</h3>
+                            <p>Score</p>
+                        </div>
+
+                        <div class="stat">
+                            <i class="fa-solid fa-weight-scale"></i>
+                            <h3 id="bmi">0</h3>
+                            <p>BMI</p>
+                        </div>
+
+                        <div class="stat">
+                            <i class="fa-solid fa-glass-water"></i>
+                            <h3 id="remaining">0</h3>
+                            <p>Remaining</p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- TRACKER -->
+
+                <div class="card glass">
+
+                    <h2>Add Water</h2>
+
+                    <div class="water-buttons">
+
+                        <button class="water-btn" onclick="addWater(100)">
+                            +100ml
+                        </button>
+
+                        <button class="water-btn" onclick="addWater(250)">
+                            +250ml
+                        </button>
+
+                        <button class="water-btn" onclick="addWater(500)">
+                            +500ml
+                        </button>
+
+                        <button class="water-btn" onclick="customWater()">
+                            Custom
+                        </button>
+
+                    </div>
+
+                    <div class="water-box">
+                        <div class="water-fill" id="waterFill"></div>
+                    </div>
+
+                    <div style="margin-top:20px;">
+                        <h3>Hydration Advice</h3>
+                        <p id="hydrationAdvice" style="color:var(--muted);margin-top:10px;">
+                            Stay consistent with your hydration.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- PLANNER -->
+
+        <div class="screen" id="planner">
+
+            <div class="topbar">
+
+                <div>
+                    <h1>AI Hydration Planner</h1>
+                    <p class="quote">
+                        Smart personalized hydration schedule
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="card glass">
+
+                <div class="plan-list" id="planList"></div>
+
+            </div>
+
+        </div>
+
+        <!-- ANALYTICS -->
+
+        <div class="screen" id="analytics">
+
+            <div class="topbar">
+
+                <div>
+                    <h1>Hydration Analytics</h1>
+                    <p class="quote">
+                        Analyze your hydration performance
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="grid">
+
+                <div class="card glass">
+
+                    <h2>Weekly Progress</h2>
+
+                    <canvas id="weeklyChart"></canvas>
+
+                </div>
+
+                <div class="card glass">
+
+                    <h2>Monthly Progress</h2>
+
+                    <canvas id="monthlyChart"></canvas>
+
+                </div>
+
+                <div class="card glass">
+
+                    <h2>Water History</h2>
+
+                    <div id="history"></div>
+
+                </div>
+
+                <div class="card glass">
+
+                    <h2>Average Intake</h2>
+
+                    <div style="margin-top:25px;">
+                        <h1 id="averageText" style="font-size:4rem;color:var(--cyan);">
+                            0ml
+                        </h1>
+
+                        <p style="color:var(--muted);">
+                            Average hydration intake
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- COACH -->
+
+        <div class="screen" id="coach">
+
+            <div class="topbar">
+
+                <div>
+                    <h1>Hydration AI Coach</h1>
+                    <p class="quote">
+                        Ask anything related to hydration
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="card glass">
+
+                <div class="chat-box" id="chatBox">
+
+                    <div class="message ai">
+                        Hello 👋 I am hydro AI. Ask me anything about hydration, dehydration, workouts, sports hydration, summer hydration, water timing, sleep hydration, or healthy habits.
+                    </div>
+
+                </div>
+
+                <div class="chat-input">
+
+                    <input
+                        type="text"
+                        id="chatInput"
+                        placeholder="Ask hydro AI..."
+                    >
+
+                    <button class="btn" onclick="sendMessage()">
+                        Send
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ACHIEVEMENTS -->
+
+        <div class="screen" id="achievements">
+
+            <div class="topbar">
+
+                <div>
+                    <h1>Achievements</h1>
+                    <p class="quote">
+                        Unlock hydration milestones
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="card glass">
+
+                <div class="badges">
+
+                    <div class="badge">
+                        <i class="fa-solid fa-fire"></i>
+                        <h3>7-Day Streak</h3>
+                        <p>Drink water daily</p>
+                    </div>
+
+                    <div class="badge">
+                        <i class="fa-solid fa-trophy"></i>
+                        <h3>Goal Complete</h3>
+                        <p>Reach daily target</p>
+                    </div>
+
+                    <div class="badge">
+                        <i class="fa-solid fa-crown"></i>
+                        <h3>Hydration Master</h3>
+                        <p>Elite hydration level</p>
+                    </div>
+
+                    <div class="badge">
+                        <i class="fa-solid fa-dumbbell"></i>
+                        <h3>Sports Hydrator</h3>
+                        <p>Workout hydration expert</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* STORAGE */
+
+let user = JSON.parse(localStorage.getItem("hydroUser")) || null;
+let current = parseInt(localStorage.getItem("hydroCurrent")) || 0;
+let streak = parseInt(localStorage.getItem("hydroStreak")) || 0;
+let history = JSON.parse(localStorage.getItem("hydroHistory")) || [];
+
+/* QUOTES */
+
+const quotes = [
+
+    "Hydration fuels your entire body.",
+    "Every sip improves your performance.",
+    "Stay hydrated. Stay unstoppable.",
+    "Water powers the brain and muscles.",
+    "Hydration is your secret weapon."
+
+];
+
+/* LOADER */
+
+window.addEventListener("load",()=>{
+
+    setTimeout(()=>{
+
+        document.getElementById("loader").style.display="none";
+
+    },2000);
+
+    createBubbles();
+
+    init();
+
+});
+
+/* BUBBLES */
+
+function createBubbles(){
+
+    const container = document.getElementById("bubbles");
+
+    for(let i=0;i<40;i++){
+
+        const bubble = document.createElement("div");
+
+        bubble.classList.add("bubble");
+
+        const size = Math.random()*60+20;
+
+        bubble.style.width=size+"px";
+        bubble.style.height=size+"px";
+        bubble.style.left=Math.random()*100+"%";
+        bubble.style.animationDuration=(Math.random()*10+8)+"s";
+
+        container.appendChild(bubble);
+    }
+}
+
+/* INIT */
+
+function init(){
+
+    if(user){
+
+        document.getElementById("profileScreen").style.display="none";
+        document.getElementById("app").style.display="block";
+
+        loadDashboard();
+        generatePlan();
+        createCharts();
+        renderHistory();
+        startReminders();
+
+    }
+
+    document.getElementById("quote").innerText =
+        quotes[Math.floor(Math.random()*quotes.length)];
+}
+
+/* PROFILE */
+
+function saveProfile(){
+
+    user = {
+
+        name:document.getElementById("name").value,
+        age:document.getElementById("age").value,
+        weight:parseFloat(document.getElementById("weight").value),
+        height:parseFloat(document.getElementById("height").value),
+        gender:document.getElementById("gender").value,
+        activity:document.getElementById("activity").value,
+        climate:document.getElementById("climate").value,
+        wake:document.getElementById("wake").value,
+        sleep:document.getElementById("sleep").value
+
+    };
+
+    user.target = calculateTarget(user);
+
+    localStorage.setItem(
+        "hydroUser",
+        JSON.stringify(user)
+    );
+
+    init();
+}
+
+/* TARGET */
+
+function calculateTarget(user){
+
+    let target = user.weight * 35;
+
+    if(user.activity==="Moderate") target += 300;
+    if(user.activity==="Active") target += 700;
+    if(user.activity==="Athlete") target += 1200;
+
+    if(user.climate==="Hot") target += 500;
+    if(user.climate==="Humid") target += 300;
+    if(user.climate==="Cold") target -= 150;
+
+    return Math.round(target);
+}
+
+/* DASHBOARD */
+
+function loadDashboard(){
+
+    const percent = Math.min(
+        Math.round((current/user.target)*100),
+        100
+    );
+
+    document.getElementById("percent").innerText =
+        percent+"%";
+
+    document.getElementById("currentText").innerText =
+        `${current} / ${user.target} ml`;
+
+    const circumference = 597;
+
+    const offset =
+        circumference - (percent/100)*circumference;
+
+    document.getElementById("progressCircle")
+        .style.strokeDashoffset = offset;
+
+    document.getElementById("waterFill")
+        .style.height = percent+"%";
+
+    document.getElementById("streak").innerText =
+        streak;
+
+    document.getElementById("score").innerText =
+        percent;
+
+    const bmi = (
+        user.weight /
+        ((user.height/100)**2)
+    ).toFixed(1);
+
+    document.getElementById("bmi").innerText =
+        bmi;
+
+    document.getElementById("remaining").innerText =
+        Math.max(user.target-current,0);
+
+    let status = "Hydrated";
+
+    if(percent < 35){
+        status = "Dehydrated";
+    }else if(percent < 70){
+        status = "Slightly Dehydrated";
+    }
+
+    document.getElementById("hydrationStatus")
+        .innerText = status;
+
+    document.getElementById("hydrationAdvice")
+        .innerText = getAdvice(percent);
+}
+
+/* ADVICE */
+
+function getAdvice(percent){
+
+    if(percent < 30){
+        return "Low hydration detected. Drink water immediately.";
+    }
+
+    if(percent < 70){
+        return "Increase hydration frequency throughout the day.";
+    }
+
+    return "Excellent hydration level. Keep it up!";
+}
+
+/* ADD WATER */
+
+function addWater(amount){
+
+    current += amount;
+
+    localStorage.setItem("hydroCurrent",current);
+
+    history.push({
+        date:new Date().toLocaleString(),
+        amount
+    });
+
+    localStorage.setItem(
+        "hydroHistory",
+        JSON.stringify(history)
+    );
+
+    if(current >= user.target){
+
+        streak++;
+
+        localStorage.setItem(
+            "hydroStreak",
+            streak
+        );
+    }
+
+    loadDashboard();
+    renderHistory();
+    updateAverage();
+
+    notify(
+        "Water Added 💧",
+        `${amount}ml added successfully`
+    );
+}
+
+/* CUSTOM */
+
+function customWater(){
+
+    const amount = prompt("Enter amount in ml");
+
+    if(amount && !isNaN(amount)){
+        addWater(parseInt(amount));
+    }
+}
+
+/* NAVIGATION */
+
+function showScreen(id,btn){
+
+    document.querySelectorAll(".screen")
+        .forEach(s=>s.classList.remove("active"));
+
+    document.getElementById(id)
+        .classList.add("active");
+
+    document.querySelectorAll(".nav-btn")
+        .forEach(b=>b.classList.remove("active"));
+
+    btn.classList.add("active");
+}
+
+/* PLAN */
+
+function generatePlan(){
+
+    const plans = [
+
+        `💧 Drink 500ml within 30 mins after waking at ${user.wake}`,
+
+        `🏃 Workout hydration: 250ml before exercise and 500ml after intense training`,
+
+        user.climate==="Hot"
+        ? `☀️ Increase water intake by 500ml during hot weather`
+        : `❄️ Maintain regular hydration even in cooler weather`,
+
+        `⚽ Sports hydration: Sip every 15-20 mins during football or sports activity`,
+
+        `🌙 Final hydration reminder around ${user.sleep}`,
+
+        `🧠 Drink water regularly during work/study for better focus`
+
+    ];
+
+    const list = document.getElementById("planList");
+
+    list.innerHTML = "";
+
+    plans.forEach(plan=>{
+
+        list.innerHTML += `
+            <div class="plan-item">
+                ${plan}
+            </div>
+        `;
+    });
+}
+
+/* AI CHAT */
+
+function sendMessage(){
+
+    const input = document.getElementById("chatInput");
+
+    const text = input.value.trim();
+
+    if(!text) return;
+
+    addMessage(text,"user");
+
+    const response = aiResponse(text.toLowerCase());
+
+    setTimeout(()=>{
+
+        addMessage(response,"ai");
+
+    },700);
+
+    input.value="";
+}
+
+function addMessage(text,type){
+
+    const chat = document.getElementById("chatBox");
+
+    const div = document.createElement("div");
+
+    div.className = `message ${type}`;
+
+    div.innerText = text;
+
+    chat.appendChild(div);
+
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function aiResponse(text){
+
+    if(text.includes("dehydration") ||
+       text.includes("symptoms")){
+
+        return "🚨 Common dehydration symptoms include dry mouth, dizziness, fatigue, dark urine, headaches, and muscle cramps.";
+    }
+
+    if(text.includes("workout") ||
+       text.includes("gym")){
+
+        return "🏋️ During workouts: hydrate before, during, and after training. Use electrolytes for intense exercise.";
+    }
+
+    if(text.includes("football") ||
+       text.includes("sports")){
+
+        return "⚽ Sports hydration tip: drink 150-250ml every 15-20 minutes during activity.";
+    }
+
+    if(text.includes("summer")){
+
+        return "☀️ Summer hydration requires increased water intake because of sweating and heat exposure.";
+    }
+
+    if(text.includes("winter")){
+
+        return "❄️ People often forget hydration during winter. Keep drinking water consistently.";
+    }
+
+    if(text.includes("sleep")){
+
+        return "🌙 Drink moderate water before sleep, but avoid excessive intake late at night.";
+    }
+
+    if(text.includes("coffee")){
+
+        return "☕ Coffee can mildly dehydrate you. Balance caffeine with extra water intake.";
+    }
+
+    if(text.includes("hydration plan")){
+
+        return "📅 Best hydration plan: wake-up hydration, regular sipping every hour, pre/post workout hydration, and hydration before sleep.";
+    }
+
+    if(text.includes("weight loss")){
+
+        return "🔥 Proper hydration supports metabolism, digestion, appetite control, and workout performance.";
+    }
+
+    return "💧 Staying hydrated improves energy, focus, skin health, and physical performance. Drink consistently throughout the day.";
+}
+
+/* CHARTS */
+
+let weeklyChart;
+let monthlyChart;
+
+function createCharts(){
+
+    const weeklyCtx =
+        document.getElementById("weeklyChart");
+
+    weeklyChart = new Chart(weeklyCtx,{
+
+        type:"line",
+
+        data:{
+            labels:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+            datasets:[{
+                label:"Weekly Intake",
+                data:[1800,2200,2400,2600,3000,2700,3200],
+                borderColor:"#00f0ff",
+                backgroundColor:"rgba(0,240,255,.2)",
+                fill:true,
+                tension:.4
+            }]
+        },
+
+        options:{
+            plugins:{
+                legend:{
+                    labels:{
+                        color:"white"
+                    }
+                }
+            },
+            scales:{
+                x:{
+                    ticks:{color:"white"}
+                },
+                y:{
+                    ticks:{color:"white"}
+                }
+            }
+        }
+
+    });
+
+    const monthlyCtx =
+        document.getElementById("monthlyChart");
+
+    monthlyChart = new Chart(monthlyCtx,{
+
+        type:"bar",
+
+        data:{
+            labels:["Week1","Week2","Week3","Week4"],
+            datasets:[{
+                label:"Monthly Intake",
+                data:[2200,2600,3000,3200],
+                backgroundColor:[
+                    "#00f0ff",
+                    "#00b4ff",
+                    "#008cff",
+                    "#005eff"
+                ]
+            }]
+        },
+
+        options:{
+            plugins:{
+                legend:{
+                    labels:{
+                        color:"white"
+                    }
+                }
+            },
+            scales:{
+                x:{
+                    ticks:{color:"white"}
+                },
+                y:{
+                    ticks:{color:"white"}
+                }
+            }
+        }
+
+    });
+
+    updateAverage();
+}
+
+/* HISTORY */
+
+function renderHistory(){
+
+    const container =
+        document.getElementById("history");
+
+    container.innerHTML = "";
+
+    history.slice(-10).reverse().forEach(item=>{
+
+        container.innerHTML += `
+            <div class="history-item">
+                <span>${item.date}</span>
+                <strong>${item.amount}ml</strong>
+            </div>
+        `;
+    });
+}
+
+/* AVERAGE */
+
+function updateAverage(){
+
+    if(history.length===0) return;
+
+    const total =
+        history.reduce((sum,item)=>sum+item.amount,0);
+
+    const avg =
+        Math.round(total/history.length);
+
+    document.getElementById("averageText")
+        .innerText = avg+"ml";
+}
+
+/* NOTIFICATIONS */
+
+function notify(title,body){
+
+    if(Notification.permission==="granted"){
+
+        new Notification(title,{
+            body
+        });
+    }
+}
+
+function startReminders(){
+
+    if(Notification.permission!=="granted"){
+        Notification.requestPermission();
+    }
+
+    setInterval(()=>{
+
+        notify(
+            "Hydration Reminder 💧",
+            "Time to drink water and stay hydrated!"
+        );
+
+    },1000*60*45);
+}
+
+/* DAILY RESET */
+
+function dailyReset(){
+
+    const today =
+        new Date().toDateString();
+
+    const last =
+        localStorage.getItem("hydroDate");
+
+    if(last !== today){
+
+        current = 0;
+
+        localStorage.setItem(
+            "hydroCurrent",
+            0
+        );
+
+        localStorage.setItem(
+            "hydroDate",
+            today
+        );
+    }
+}
+
+dailyReset();
+
+/* ENTER */
+
+document.addEventListener("keydown",(e)=>{
+
+    if(e.key==="Enter"){
+
+        if(document.activeElement.id==="chatInput"){
+            sendMessage();
+        }
+    }
+});
+
+</script>
+
+</body>
+</html>
